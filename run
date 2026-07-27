@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Strip leading ./, scripts/ prefix, and .ts suffix — then normalize to scripts/<name>.ts
+name="${1#./}"
+name="${name#scripts/}"
+name="${name%.ts}"
+npx tsx "scripts/$name.ts" "${@:2}"
