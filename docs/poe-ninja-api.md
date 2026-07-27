@@ -179,15 +179,17 @@ GET /poe1/api/economy/stash/current/currency/overview?league={league}&type={type
 
 ---
 
-## Usage Rules
+## Usage Guidelines
 
-- **Cache:** Responses are HTTP-cached ~5 minutes (ETag-based). Use conditional requests and respect cache headers.
-- **Refresh rate:** PoE 1 data refreshes ~every 15 min; PoE 2 ~hourly. Polling faster than a few minutes wastes bandwidth.
-- **User-Agent:** Send a descriptive `User-Agent` identifying your app and contact info.
-- **Concurrency:** Be reasonable — this is a community resource.
+- **Cache:** Responses are HTTP-cached ~5 minutes (ETag-based). Use conditional requests and respect cache headers — do not bypass caching.
+- **Refresh rate:** PoE 1 data refreshes ~every 15 min; PoE 2 ~hourly. Polling faster than a few minutes wastes bandwidth for no fresher data.
+- **User-Agent:** Send a descriptive `User-Agent` identifying your app and a contact.
+- **Concurrency:** Be reasonable with concurrency and volume — this is a community resource.
 - **Proxy:** Desktop/client apps should proxy requests through their own backend rather than calling directly from end-user machines.
-- **Not for replication:** Don't mirror the site — build something new.
+- **Not for replication:** Don't use the API to directly replicate the site — use it to build something new.
 
-## Not Available
+## What Is Not Allowed
 
-Builds, profiles, character data, Path of Building exports, and authentication endpoints are internal and not available for third-party use.
+- **Builds / profiles / non-economy endpoints** are internal, undocumented, unsupported, and not available for third-party use. These endpoints are performance-intensive and apps that hit them badly cause serious load problems — including those built with AI-assisted development.
+- **Player privacy:** Many players deliberately hide their characters or make their profiles private. Serving that data to third parties bypasses those choices.
+- **Misbehaving clients will be blocked** — this applies to both abuse of the internal endpoints and excessive use of the economy endpoints.
