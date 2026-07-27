@@ -1,306 +1,175 @@
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 export type GemColor = "red" | "green" | "blue";
 
-// Maps lowercase gem name → socket color (primary attribute requirement).
-// "Awakened " and "Vaal " prefixes are stripped before lookup as a fallback.
-const COLOR_MAP: Record<string, GemColor> = {
-  // ── Blue (Intelligence) ─────────────────────────────────────────────────
-  // Active skills
-  "animate guardian": "blue",
-  "animate weapon": "blue",
-  "arc": "blue",
-  "armageddon brand": "blue",
-  "ball lightning": "blue",
-  "bladefall": "blue",
-  "blade vortex": "blue",
-  "blight": "blue",
-  "bodyswap": "blue",
-  "bone nova": "blue",
-  "cold snap": "blue",
-  "crackling lance": "blue",
-  "dark pact": "blue",
-  "desecrate": "blue",
-  "detonate dead": "blue",
-  "divine ire": "blue",
-  "essence drain": "blue",
-  "ethereal knives": "blue",
-  "fireball": "blue",
-  "firestorm": "blue",
-  "firetrap": "blue",
-  "flame surge": "blue",
-  "flame wall": "blue",
-  "freezing pulse": "blue",
-  "glacial cascade": "blue",
-  "ice nova": "blue",
-  "ice spear": "blue",
-  "incinerate": "blue",
-  "lightning tendrils": "blue",
-  "magma orb": "blue",
-  "orb of storms": "blue",
-  "purifying flame": "blue",
-  "raise spectre": "blue",
-  "raise zombie": "blue",
-  "reap": "blue",
-  "scorching ray": "blue",
-  "spark": "blue",
-  "storm brand": "blue",
-  "storm burst": "blue",
-  "storm call": "blue",
-  "stormbind": "blue",
-  "summon holy relic": "blue",
-  "summon raging spirit": "blue",
-  "summon skeletons": "blue",
-  "absolution": "blue",
-  "summon arbalist": "blue",
-  "summon reaper": "blue",
-  "temporal rift": "blue",
-  "vaal blight": "blue",
-  "vaal cold snap": "blue",
-  "vaal discipline": "blue",
-  "vaal fireball": "blue",
-  "vaal glacial cascade": "blue",
-  "vaal ice nova": "blue",
-  "void sphere": "blue",
-  "volatile dead": "blue",
-  "vortex": "blue",
-  "wave of conviction": "blue",
-  "wintertide brand": "blue",
-  // Auras & reservations
-  "clarity": "blue",
-  "discipline": "blue",
-  "hatred": "blue",
-  "herald of ice": "blue",
-  "herald of thunder": "blue",
-  "malevolence": "blue",
-  "purity of elements": "blue",
-  "purity of fire": "blue",
-  "purity of ice": "blue",
-  "purity of lightning": "blue",
-  "wrath": "blue",
-  "zealotry": "blue",
-  // Curses
-  "assassin's mark": "blue",
-  "conductivity": "blue",
-  "despair": "blue",
-  "elemental weakness": "blue",
-  "enfeeble": "blue",
-  "flammability": "blue",
-  "frostbite": "blue",
-  "temporal chains": "blue",
-  "vulnerability": "blue",
-  // Support gems
-  "added cold damage support": "blue",
-  "added lightning damage support": "blue",
-  "arcane surge support": "blue",
-  "awakened added cold damage support": "blue",
-  "awakened added lightning damage support": "blue",
-  "awakened cast while channelling support": "blue",
-  "awakened controlled destruction support": "blue",
-  "awakened enlighten support": "blue",
-  "awakened empower support": "blue",
-  "awakened spell cascade support": "blue",
-  "awakened spell echo support": "blue",
-  "bonechill support": "blue",
-  "cast while channelling support": "blue",
-  "concentrated effect support": "blue",
-  "controlled destruction support": "blue",
-  "elemental focus support": "blue",
-  "empower support": "blue",
-  "enhance support": "blue",
-  "enlighten support": "blue",
-  "faster casting support": "blue",
-  "hex bloom support": "blue",
-  "hypothermia support": "blue",
-  "intensify support": "blue",
-  "less duration support": "blue",
-  "minion damage support": "blue",
-  "minion life support": "blue",
-  "minion speed support": "blue",
-  "spell cascade support": "blue",
-  "spell echo support": "blue",
-  "unleash support": "blue",
+// ── Cache ─────────────────────────────────────────────────────────────────────
 
-  // ── Green (Dexterity) ────────────────────────────────────────────────────
-  // Active skills
-  "barrage": "green",
-  "blast rain": "green",
-  "blade flurry": "green",
-  "burning arrow": "green",
-  "caustic arrow": "green",
-  "cobra lash": "green",
-  "dash": "green",
-  "elemental hit": "green",
-  "explosive arrow": "green",
-  "flicker strike": "green",
-  "frenzy": "green",
-  "frost blades": "green",
-  "galvanic arrow": "green",
-  "ice shot": "green",
-  "kinetic blast": "green",
-  "lightning arrow": "green",
-  "power siphon": "green",
-  "rain of arrows": "green",
-  "reave": "green",
-  "scourge arrow": "green",
-  "seismic trap": "green",
-  "shrapnel ballista": "green",
-  "siege ballista": "green",
-  "split arrow": "green",
-  "tornado shot": "green",
-  "toxic rain": "green",
-  "artillery ballista": "green",
-  "ballista totem": "green",
-  "blink arrow": "green",
-  "clone shot": "green",
-  "lightning strike": "green",
-  "mirror arrow": "green",
-  "puncture": "green",
-  "spectral helix": "green",
-  "spectral shield throw": "green",
-  "spectral throw": "green",
-  "vaal barrage": "green",
-  "vaal blade flurry": "green",
-  "vaal burning arrow": "green",
-  "vaal flicker strike": "green",
-  "vaal lightning arrow": "green",
-  "vaal rain of arrows": "green",
-  "vaal reave": "green",
-  "vaal tornado shot": "green",
-  "venom gyre": "green",
-  "whirling blades": "green",
-  // Auras & reservations
-  "grace": "green",
-  "haste": "green",
-  "herald of agony": "green",
-  "precision": "green",
-  // Curses
-  "poacher's mark": "green",
-  // Support gems
-  "arrow nova support": "green",
-  "awakened arrow nova support": "green",
-  "awakened fork support": "green",
-  "awakened greater multiple projectiles support": "green",
-  "awakened mirage archer support": "green",
-  "awakened void manipulation support": "green",
-  "chain support": "green",
-  "chance to poison support": "green",
-  "cluster traps support": "green",
-  "deadly ailments support": "green",
-  "faster attacks support": "green",
-  "faster projectiles support": "green",
-  "fork support": "green",
-  "greater multiple projectiles support": "green",
-  "lesser multiple projectiles support": "green",
-  "mirage archer support": "green",
-  "nightblade support": "green",
-  "pierce support": "green",
-  "poison support": "green",
-  "point blank support": "green",
-  "predator support": "green",
-  "slower projectiles support": "green",
-  "swift affliction support": "green",
-  "trap support": "green",
-  "trap and mine damage support": "green",
-  "unbound ailments support": "green",
-  "vicious projectiles support": "green",
-  "void manipulation support": "green",
+const LIB_DIR = dirname(fileURLToPath(import.meta.url));
+const CACHE_FILE = join(LIB_DIR, "../cache/repoe-gems.json");
+const CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 h — matches RePoE's update cadence
+const REPOE_URL = "https://repoe-fork.github.io/gems_minimal.json";
 
-  // ── Red (Strength) ───────────────────────────────────────────────────────
-  // Active skills
-  "ancestral protector": "red",
-  "ancestral warchief": "red",
-  "bladestorm": "red",
-  "cleave": "red",
-  "cyclone": "red",
-  "dominating blow": "red",
-  "dual strike": "red",
-  "earthquake": "red",
-  "enduring cry": "red",
-  "explosive strike": "red",
-  "general's cry": "red",
-  "ground slam": "red",
-  "heavy strike": "red",
-  "infernal blow": "red",
-  "lancing steel": "red",
-  "leap slam": "red",
-  "molten strike": "red",
-  "perforate": "red",
-  "rage": "red",
-  "rallying cry": "red",
-  "seismic cry": "red",
-  "shield charge": "red",
-  "shockwave totem": "red",
-  "smite": "red",
-  "splitting steel": "red",
-  "sunder": "red",
-  "supercharged slam": "red",
-  "sweep": "red",
-  "tectonic slam": "red",
-  "vaal cyclone": "red",
-  "vaal double strike": "red",
-  "vaal earthquake": "red",
-  "vaal ground slam": "red",
-  "vaal molten strike": "red",
-  "vaal smite": "red",
-  "vaal volcanic fissure": "red",
-  "double strike": "red",
-  "lacerate": "red",
-  "static strike": "red",
-  "volcanic fissure": "red",
-  // Auras & reservations
-  "anger": "red",
-  "defiance banner": "red",
-  "determination": "red",
-  "dread banner": "red",
-  "herald of ash": "red",
-  "herald of blood": "red",
-  "herald of purity": "red",
-  "pride": "red",
-  "vitality": "red",
-  "war banner": "red",
-  // Curses
-  "warlord's mark": "red",
-  // Support gems
-  "added fire damage support": "red",
-  "ancestral call support": "red",
-  "awakened added fire damage support": "red",
-  "awakened ancestral call support": "red",
-  "awakened brutality support": "red",
-  "awakened melee physical damage support": "red",
-  "awakened multistrike support": "red",
-  "bloodthirst support": "red",
-  "brutality support": "red",
-  "burning damage support": "red",
-  "chance to bleed support": "red",
-  "close combat support": "red",
-  "fist of war support": "red",
-  "fortify support": "red",
-  "impale support": "red",
-  "iron grip support": "red",
-  "iron will support": "red",
-  "melee physical damage support": "red",
-  "multistrike support": "red",
-  "rage support": "red",
-  "ruthless support": "red",
-  "stun support": "red",
-  "trauma support": "red",
-};
-
-export function getGemColor(name: string): GemColor | null {
-  // 1. Strip parenthesized variant suffix: "Cyclone (Cyclone of Tumult)" → "Cyclone"
-  const baseName = name.replace(/\s*\([^)]+\)\s*$/, "").trim();
-  const lower = baseName.toLowerCase();
-  if (lower in COLOR_MAP) return COLOR_MAP[lower];
-
-  // 2. Strip "Awakened " / "Vaal " prefix
-  const stripped = lower.replace(/^(awakened |vaal )/, "");
-  if (COLOR_MAP[stripped]) return COLOR_MAP[stripped];
-
-  // 3. Strip transfigured "of X" suffix: "Arc of Surging" → "Arc"
-  //    Only apply if the result actually resolves to a color.
-  const ofStripped = lower.replace(/\s+of\s+\w+$/, "");
-  if (ofStripped !== lower && COLOR_MAP[ofStripped]) return COLOR_MAP[ofStripped];
-
-  // 4. Combine prefix strip + "of X" strip: "Vaal Arc of Surging" → "arc"
-  const doubleStripped = stripped.replace(/\s+of\s+\w+$/, "");
-  return COLOR_MAP[doubleStripped] ?? null;
+interface RePoEGem {
+  display_name: string;
+  color: "r" | "g" | "b" | "w";
 }
+
+async function loadCached(): Promise<Record<string, RePoEGem> | null> {
+  try {
+    const s = await stat(CACHE_FILE);
+    if (Date.now() - s.mtimeMs > CACHE_TTL_MS) return null;
+    return JSON.parse(await readFile(CACHE_FILE, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+async function fetchAndCache(): Promise<Record<string, RePoEGem>> {
+  const res = await fetch(REPOE_URL, { headers: { "User-Agent": "poe-tools/0.1" } });
+  if (!res.ok) throw new Error(`RePoE fetch failed: ${res.status}`);
+  const data: Record<string, RePoEGem> = await res.json();
+  await mkdir(join(LIB_DIR, "../cache"), { recursive: true });
+  await writeFile(CACHE_FILE, JSON.stringify(data));
+  return data;
+}
+
+function buildMap(raw: Record<string, RePoEGem>): Map<string, GemColor> {
+  const map = new Map<string, GemColor>();
+  const colorOf = { r: "red", g: "green", b: "blue" } as const;
+  for (const gem of Object.values(raw)) {
+    const color = colorOf[gem.color as keyof typeof colorOf];
+    if (gem.display_name && color) map.set(gem.display_name, color);
+  }
+  return map;
+}
+
+// ── Public API ────────────────────────────────────────────────────────────────
+
+export async function loadGemColorMap(): Promise<Map<string, GemColor>> {
+  try {
+    const raw = (await loadCached()) ?? (await fetchAndCache());
+    return buildMap(raw);
+  } catch (err) {
+    console.warn(
+      `Warning: could not load RePoE gem data (${err instanceof Error ? err.message : err}), using static fallback.`,
+    );
+    return buildMap(STATIC_FALLBACK);
+  }
+}
+
+// Resolves a gem name to a color with progressive fallback stripping.
+export function resolveColor(name: string, map: Map<string, GemColor>): GemColor | null {
+  // 1. Exact match
+  if (map.has(name)) return map.get(name)!;
+  // 2. Strip parenthesized variant suffix: "Cyclone (Cyclone of Tumult)" → "Cyclone"
+  const noVariant = name.replace(/\s*\([^)]+\)\s*$/, "").trim();
+  if (map.has(noVariant)) return map.get(noVariant)!;
+  // 3. Strip "Awakened " / "Vaal " prefix
+  const noPrefix = noVariant.replace(/^(Awakened |Vaal )/, "");
+  if (map.has(noPrefix)) return map.get(noPrefix)!;
+  // 4. Strip transfigured "of X" suffix: "Arc of Surging" → "Arc"
+  const noOf = noPrefix.replace(/\s+of\s+\w+$/, "");
+  if (noOf !== noPrefix && map.has(noOf)) return map.get(noOf)!;
+  return null;
+}
+
+// ── Static fallback ───────────────────────────────────────────────────────────
+// Used only if the RePoE fetch fails and there is no local cache.
+
+const STATIC_FALLBACK: Record<string, RePoEGem> = Object.fromEntries(
+  (
+    [
+      // Blue (Intelligence)
+      ["animate guardian", "b"], ["animate weapon", "b"], ["arc", "b"],
+      ["armageddon brand", "b"], ["ball lightning", "b"], ["bladefall", "b"],
+      ["blade vortex", "b"], ["blight", "b"], ["bodyswap", "b"], ["bone nova", "b"],
+      ["cold snap", "b"], ["crackling lance", "b"], ["dark pact", "b"],
+      ["desecrate", "b"], ["detonate dead", "b"], ["divine ire", "b"],
+      ["essence drain", "b"], ["ethereal knives", "b"], ["fireball", "b"],
+      ["firestorm", "b"], ["firetrap", "b"], ["flame surge", "b"],
+      ["flame wall", "b"], ["freezing pulse", "b"], ["glacial cascade", "b"],
+      ["ice nova", "b"], ["ice spear", "b"], ["incinerate", "b"],
+      ["lightning tendrils", "b"], ["magma orb", "b"], ["orb of storms", "b"],
+      ["purifying flame", "b"], ["raise spectre", "b"], ["raise zombie", "b"],
+      ["reap", "b"], ["scorching ray", "b"], ["spark", "b"], ["storm brand", "b"],
+      ["storm burst", "b"], ["storm call", "b"], ["stormbind", "b"],
+      ["summon holy relic", "b"], ["summon raging spirit", "b"],
+      ["summon skeletons", "b"], ["absolution", "b"], ["temporal rift", "b"],
+      ["void sphere", "b"], ["volatile dead", "b"], ["vortex", "b"],
+      ["wave of conviction", "b"], ["wintertide brand", "b"],
+      ["clarity", "b"], ["discipline", "b"], ["hatred", "b"],
+      ["herald of ice", "b"], ["herald of thunder", "b"], ["malevolence", "b"],
+      ["purity of elements", "b"], ["purity of fire", "b"],
+      ["purity of ice", "b"], ["purity of lightning", "b"],
+      ["wrath", "b"], ["zealotry", "b"],
+      ["conductivity", "b"], ["despair", "b"], ["elemental weakness", "b"],
+      ["enfeeble", "b"], ["flammability", "b"], ["frostbite", "b"],
+      ["temporal chains", "b"], ["vulnerability", "b"],
+      ["added cold damage support", "b"], ["added lightning damage support", "b"],
+      ["arcane surge support", "b"], ["bonechill support", "b"],
+      ["cast while channelling support", "b"], ["concentrated effect support", "b"],
+      ["controlled destruction support", "b"], ["elemental focus support", "b"],
+      ["empower support", "b"], ["enhance support", "b"], ["enlighten support", "b"],
+      ["faster casting support", "b"], ["hex bloom support", "b"],
+      ["hypothermia support", "b"], ["intensify support", "b"],
+      ["less duration support", "b"], ["minion damage support", "b"],
+      ["minion life support", "b"], ["minion speed support", "b"],
+      ["spell cascade support", "b"], ["spell echo support", "b"],
+      ["unleash support", "b"],
+      // Green (Dexterity)
+      ["barrage", "g"], ["blast rain", "g"], ["blade flurry", "g"],
+      ["burning arrow", "g"], ["caustic arrow", "g"], ["cobra lash", "g"],
+      ["dash", "g"], ["elemental hit", "g"], ["explosive arrow", "g"],
+      ["flicker strike", "g"], ["frenzy", "g"], ["frost blades", "g"],
+      ["galvanic arrow", "g"], ["ice shot", "g"], ["kinetic blast", "g"],
+      ["lightning arrow", "g"], ["power siphon", "g"], ["rain of arrows", "g"],
+      ["reave", "g"], ["scourge arrow", "g"], ["seismic trap", "g"],
+      ["shrapnel ballista", "g"], ["siege ballista", "g"], ["artillery ballista", "g"],
+      ["split arrow", "g"], ["tornado shot", "g"], ["toxic rain", "g"],
+      ["venom gyre", "g"], ["whirling blades", "g"],
+      ["grace", "g"], ["haste", "g"], ["herald of agony", "g"], ["precision", "g"],
+      ["poacher's mark", "g"],
+      ["arrow nova support", "g"], ["chain support", "g"],
+      ["chance to poison support", "g"], ["cluster traps support", "g"],
+      ["deadly ailments support", "g"], ["faster attacks support", "g"],
+      ["faster projectiles support", "g"], ["fork support", "g"],
+      ["greater multiple projectiles support", "g"],
+      ["lesser multiple projectiles support", "g"],
+      ["mirage archer support", "g"], ["nightblade support", "g"],
+      ["pierce support", "g"], ["poison support", "g"],
+      ["point blank support", "g"], ["predator support", "g"],
+      ["slower projectiles support", "g"], ["swift affliction support", "g"],
+      ["trap support", "g"], ["trap and mine damage support", "g"],
+      ["unbound ailments support", "g"], ["vicious projectiles support", "g"],
+      ["void manipulation support", "g"],
+      // Red (Strength)
+      ["ancestral protector", "r"], ["ancestral warchief", "r"],
+      ["bladestorm", "r"], ["cleave", "r"], ["cyclone", "r"],
+      ["dominating blow", "r"], ["double strike", "r"], ["dual strike", "r"],
+      ["earthquake", "r"], ["enduring cry", "r"], ["explosive strike", "r"],
+      ["general's cry", "r"], ["ground slam", "r"], ["heavy strike", "r"],
+      ["infernal blow", "r"], ["lancing steel", "r"], ["lacerate", "r"],
+      ["leap slam", "r"], ["molten strike", "r"], ["perforate", "r"],
+      ["rage", "r"], ["rallying cry", "r"], ["seismic cry", "r"],
+      ["shield charge", "r"], ["shockwave totem", "r"], ["smite", "r"],
+      ["splitting steel", "r"], ["static strike", "r"], ["sunder", "r"],
+      ["supercharged slam", "r"], ["sweep", "r"], ["tectonic slam", "r"],
+      ["volcanic fissure", "r"],
+      ["anger", "r"], ["defiance banner", "r"], ["determination", "r"],
+      ["dread banner", "r"], ["herald of ash", "r"], ["herald of blood", "r"],
+      ["herald of purity", "r"], ["pride", "r"], ["vitality", "r"],
+      ["war banner", "r"], ["warlord's mark", "r"],
+      ["added fire damage support", "r"], ["ancestral call support", "r"],
+      ["bloodthirst support", "r"], ["brutality support", "r"],
+      ["burning damage support", "r"], ["chance to bleed support", "r"],
+      ["close combat support", "r"], ["fist of war support", "r"],
+      ["fortify support", "r"], ["impale support", "r"],
+      ["iron grip support", "r"], ["iron will support", "r"],
+      ["melee physical damage support", "r"], ["multistrike support", "r"],
+      ["rage support", "r"], ["ruthless support", "r"],
+      ["stun support", "r"], ["trauma support", "r"],
+    ] as [string, "r" | "g" | "b"][]
+  ).map(([name, color]) => [name, { display_name: name, color }]),
+);

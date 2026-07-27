@@ -2,7 +2,7 @@
 //   -t, --threshold  Min chaos value to count (default: 25)
 
 import { parseArgs } from "node:util";
-import { getGemColor } from "@/lib/gemColors";
+import { loadGemColorMap, resolveColor } from "@/lib/gemColors";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -41,7 +41,7 @@ if (isNaN(threshold) || threshold < 0) {
 // ── API ───────────────────────────────────────────────────────────────────────
 
 const HEADERS = {
-  "User-Agent": "poe-tools/0.1 (poe-tools)",
+  "User-Agent": "poe-tools/0.1",
 };
 
 async function fetchLeagues(): Promise<League[]> {
@@ -70,7 +70,7 @@ async function fetchSkillGems(leagueId: string): Promise<GemLine[]> {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
-  const leagues = await fetchLeagues();
+  const [leagues, colorMap] = await Promise.all([fetchLeagues(), loadGemColorMap()]);
   const league = findSCLeague(leagues);
   console.log(`League : ${league.name}`);
 
@@ -85,7 +85,7 @@ async function main() {
   const counts = { red: 0, green: 0, blue: 0, unknown: 0 };
 
   for (const gem of above) {
-    const color = getGemColor(gem.name);
+    const color = resolveColor(gem.name, colorMap);
     if (color) counts[color]++;
     else counts.unknown++;
   }
@@ -100,7 +100,7 @@ async function main() {
   const top10 = [...gems].sort((a, b) => b.chaosValue - a.chaosValue).slice(0, 10);
 
   const label = (name: string) => {
-    const c = getGemColor(name);
+    const c = resolveColor(name, colorMap);
     return c === "red" ? "[Red  ]" : c === "green" ? "[Green]" : c === "blue" ? "[Blue ]" : "[?    ]";
   };
 
