@@ -1,5 +1,6 @@
-// Usage: ./run economy/skill-gem-prices [-t <chaos>]
+// Usage: ./run economy/skill-gem-prices [-t <chaos>] [--corrupted]
 //   -t, --threshold  Min chaos value to count (default: 25)
+//   --corrupted      Include corrupted gems (excluded by default)
 
 import { parseArgs } from "node:util";
 import { loadGemColorMap, resolveColor } from "@/lib/gemColors";
@@ -29,6 +30,7 @@ const { values: args } = parseArgs({
   args: process.argv.slice(2),
   options: {
     threshold: { type: "string", short: "t", default: "25" },
+    corrupted: { type: "boolean", default: false },
   },
 });
 
@@ -37,6 +39,8 @@ if (isNaN(threshold) || threshold < 0) {
   console.error("--threshold / -t must be a non-negative number");
   process.exit(1);
 }
+
+const includeCorrupted = args.corrupted ?? false;
 
 // ── API ───────────────────────────────────────────────────────────────────────
 
@@ -76,9 +80,12 @@ async function main() {
 
   const allGems = await fetchSkillGems(league.id);
 
-  // Filter to exactly level 20 / quality 20
-  const gems = allGems.filter(g => g.gemLevel === 20 && g.gemQuality === 20);
-  console.log(`20/20 gems found : ${gems.length}`);
+  // Filter to exactly level 20 / quality 20, optionally excluding corrupted
+  const gems = allGems.filter(
+    g => g.gemLevel === 20 && g.gemQuality === 20 && (includeCorrupted || !g.corrupted),
+  );
+  const corruptedNote = includeCorrupted ? "" : " (uncorrupted only)";
+  console.log("20/20 gems found : " + gems.length + corruptedNote);
 
   // Count gems above threshold by color
   const above = gems.filter(g => g.chaosValue >= threshold);
