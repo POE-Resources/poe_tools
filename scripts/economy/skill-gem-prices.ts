@@ -31,8 +31,24 @@ const { values: args } = parseArgs({
   options: {
     threshold: { type: "string", short: "t", default: "25" },
     corrupted: { type: "boolean", default: false },
+    help: { type: "boolean", short: "h", default: false },
   },
 });
+
+if (args.help) {
+  console.log(`
+Usage: ./run economy/skill-gem-prices [options]
+
+Fetches 20/20 skill gem prices from poe.ninja for the current SC trade league.
+Gem color data is sourced from RePoE (GGG game files) and cached locally for 4h.
+
+Options:
+  -t, --threshold <chaos>  Minimum chaos value to include in color counts (default: 25)
+  --corrupted              Include corrupted gems (excluded by default)
+  -h, --help               Show this help message
+  `.trim());
+  process.exit(0);
+}
 
 const threshold = parseFloat(args.threshold ?? "25");
 if (isNaN(threshold) || threshold < 0) {
