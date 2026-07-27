@@ -10,5 +10,5 @@
     },
     "skipLibCheck": true
   },
-  "include": ["scripts/**/*", "types/**/*", "lib/**/*"]
+  "include": ["*.ts", "scripts/**/*", "types/**/*", "lib/**/*"]
 }

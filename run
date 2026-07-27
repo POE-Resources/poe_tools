@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+if [ -z "$1" ]; then
+  npx tsx tui.ts
+  exit $?
+fi
 # Strip leading ./, scripts/ prefix, and .ts suffix — then normalize to scripts/<name>.ts
 name="${1#./}"
 name="${name#scripts/}"
