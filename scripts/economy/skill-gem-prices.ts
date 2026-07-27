@@ -103,21 +103,29 @@ async function main() {
   const corruptedNote = includeCorrupted ? "" : " (uncorrupted only)";
   console.log("20/20 gems found : " + gems.length + corruptedNote);
 
-  // Count gems above threshold by color
+  // Count gems by color — totals across all 20/20 gems, above only those >= threshold
   const above = gems.filter(g => g.chaosValue >= threshold);
   const counts = { red: 0, green: 0, blue: 0, unknown: 0 };
+  const totals = { red: 0, green: 0, blue: 0, unknown: 0 };
 
+  for (const gem of gems) {
+    const color = resolveColor(gem.name, colorMap);
+    if (color) totals[color]++;
+    else totals.unknown++;
+  }
   for (const gem of above) {
     const color = resolveColor(gem.name, colorMap);
     if (color) counts[color]++;
     else counts.unknown++;
   }
 
-  console.log(`\nGems >= ${threshold}c  (${above.length} total)`);
-  console.log(`  Red     : ${counts.red}`);
-  console.log(`  Green   : ${counts.green}`);
-  console.log(`  Blue    : ${counts.blue}`);
-  if (counts.unknown > 0) console.log(`  Unknown : ${counts.unknown}`);
+  const pct = (n: number, d: number) => d === 0 ? "0%" : `${((n / d) * 100).toFixed(1)}%`;
+
+  console.log(`\nGems >= ${threshold}c  (${above.length} / ${gems.length} total)`);
+  console.log(`  Red     : ${counts.red} / ${totals.red} (${pct(counts.red, totals.red)})`);
+  console.log(`  Green   : ${counts.green} / ${totals.green} (${pct(counts.green, totals.green)})`);
+  console.log(`  Blue    : ${counts.blue} / ${totals.blue} (${pct(counts.blue, totals.blue)})`);
+  if (totals.unknown > 0) console.log(`  Unknown : ${counts.unknown} / ${totals.unknown} (${pct(counts.unknown, totals.unknown)})`);
 
   // Top 10 most expensive
   const top10 = [...gems].sort((a, b) => b.chaosValue - a.chaosValue).slice(0, 10);
