@@ -1,6 +1,7 @@
-// Usage: ./run economy/skill-gem-prices [-t <chaos>] [--corrupted]
+// Usage: ./run economy/skill-gem-prices [-t <chaos>] [--corrupted] [--all]
 //   -t, --threshold  Min chaos value to count (default: 25)
 //   --corrupted      Include corrupted gems (excluded by default)
+//   --all            Include all gems, not just Divine Font transfigured
 
 import { parseArgs } from "node:util";
 import { loadGemColorMap, resolveColor } from "@/lib/gemColors";
@@ -22,6 +23,7 @@ interface GemLine {
   corrupted?: boolean;
   count: number;
   listingCount: number;
+  tradeFilter?: { query: { type: { discriminator: string } } };
 }
 
 // ── CLI args ─────────────────────────────────────────────────────────────────
@@ -31,6 +33,7 @@ const { values: args } = parseArgs({
   options: {
     threshold: { type: "string", short: "t", default: "25" },
     corrupted: { type: "boolean", default: false },
+    all: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -45,6 +48,7 @@ Gem color data is sourced from RePoE (GGG game files) and cached locally for 4h.
 Options:
   -t, --threshold <chaos>  Minimum chaos value to include in color counts (default: 25)
   --corrupted              Include corrupted gems (excluded by default)
+  --all                    Include all gems, not just Divine Font transfigured (default: transfigured only)
   -h, --help               Show this help message
   `.trim());
   process.exit(0);
@@ -57,6 +61,14 @@ if (isNaN(threshold) || threshold < 0) {
 }
 
 const includeCorrupted = args.corrupted ?? false;
+const fontOnly = !(args.all ?? false);
+
+const isTransfigured = (gem: GemLine) =>
+  gem.tradeFilter?.query?.type?.discriminator?.startsWith("alt_") ?? false;
+
+// "of Trarthus" gems are Allflame Ember exclusives — not obtainable via the Divine Font
+const isDivineFontGem = (gem: GemLine) =>
+  isTransfigured(gem) && !gem.name.includes("of Trarthus");
 
 // ── API ───────────────────────────────────────────────────────────────────────
 
@@ -96,12 +108,19 @@ async function main() {
 
   const allGems = await fetchSkillGems(league.id);
 
-  // Filter to exactly level 20 / quality 20, optionally excluding corrupted
+  // Filter to exactly level 20 / quality 20, optionally excluding corrupted / non-transfigured
   const gems = allGems.filter(
-    g => g.gemLevel === 20 && g.gemQuality === 20 && (includeCorrupted || !g.corrupted),
+    g =>
+      g.gemLevel === 20 &&
+      g.gemQuality === 20 &&
+      (includeCorrupted || !g.corrupted) &&
+      (!fontOnly || isDivineFontGem(g)),
   );
-  const corruptedNote = includeCorrupted ? "" : " (uncorrupted only)";
-  console.log("20/20 gems found : " + gems.length + corruptedNote);
+  const notes = [
+    !includeCorrupted ? "uncorrupted only" : "",
+    fontOnly ? "Divine Font transfigured" : "",
+  ].filter(Boolean).join(", ");
+  console.log("20/20 gems found : " + gems.length + (notes ? ` (${notes})` : ""));
 
   // Count gems by color — totals across all 20/20 gems, above only those >= threshold
   const above = gems.filter(g => g.chaosValue >= threshold);
@@ -135,11 +154,14 @@ async function main() {
     return c === "red" ? "[Red  ]" : c === "green" ? "[Green]" : c === "blue" ? "[Blue ]" : "[?    ]";
   };
 
-  console.log("\n── Top 10 most expensive 20/20 gems ─────────────────────────────");
+  const heading = fontOnly
+    ? "\n── Top 10 most expensive 20/20 transfigured gems (Divine Font) ──"
+    : "\n── Top 10 most expensive 20/20 gems ─────────────────────────────";
+  console.log(heading);
   for (let i = 0; i < top10.length; i++) {
     const gem = top10[i]!;
     const corr = gem.corrupted ? " [c]" : "    ";
-    const nameCol = (gem.name + corr).padEnd(46);
+    const nameCol = (gem.name + corr).padEnd(50);
     const chaos = `${gem.chaosValue.toFixed(0)}c`.padStart(7);
     const divine = `(${gem.divineValue.toFixed(2)} div)`;
     console.log(` ${String(i + 1).padStart(2)}. ${label(gem.name)} ${nameCol} ${chaos}  ${divine}`);

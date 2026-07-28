@@ -85,6 +85,13 @@ const SCRIPT_OPTIONS: Record<string, OptionFn> = {
     if (p.isCancel(corrupted)) return corrupted;
     if (corrupted) args.push("--corrupted");
 
+    const all = await p.confirm({
+      message: "Include all gems? (default: Divine Font transfigured only)",
+      initialValue: false,
+    });
+    if (p.isCancel(all)) return all;
+    if (all) args.push("--all");
+
     return args;
   },
 };
